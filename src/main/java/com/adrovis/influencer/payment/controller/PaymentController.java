@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.adrovis.influencer.payment.dto.request.CreateCheckoutRequest;
+import com.adrovis.influencer.payment.dto.response.CreateCheckoutResponse;
 
 @RestController
 @PreAuthorize("isAuthenticated()")
@@ -40,5 +42,14 @@ public class PaymentController {
     ) {
         PaymentResponse response = paymentService.verifyPayment(request);
         return ResponseEntity.ok(ApiResponse.ok("Payment verified successfully", response));
+    }
+
+    @PostMapping("/create-checkout")
+    public ResponseEntity<ApiResponse<CreateCheckoutResponse>> createCheckout(
+            @Valid @RequestBody CreateCheckoutRequest request
+    ) {
+        CreateCheckoutResponse response = paymentService.createCheckout(request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok("Hosted checkout created", response));
     }
 }

@@ -77,6 +77,9 @@ public class PaymentTransaction {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Column(name = "razorpay_payment_link_id", unique = true, length = 100)
+    private String razorpayPaymentLinkId;
     /** Records the original payment success state after callers have checked signature, owner and lifecycle. */
 
     public void markSuccess(String paymentId, String signature) {

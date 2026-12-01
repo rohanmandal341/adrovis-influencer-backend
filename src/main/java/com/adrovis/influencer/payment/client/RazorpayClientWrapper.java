@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.stereotype.Component;
+import com.razorpay.PaymentLink;
 
 import java.math.BigDecimal;
 
@@ -46,5 +47,44 @@ public class RazorpayClientWrapper {
         orderRequest.put("payment_capture", 1);
 
         return client.orders.create(orderRequest);
+    }
+
+    public PaymentLink createPaymentLink(
+            BigDecimal amountInInr,
+            String referenceId,
+            String returnUrl
+    ) throws RazorpayException {
+        long amountInPaise = amountInInr.movePointRight(2).longValueExact();
+
+        JSONObject request = new JSONObject();
+        request.put("amount", amountInPaise);
+        request.put("currency", "INR");
+        request.put("accept_partial", false);
+        request.put("reference_id", referenceId);
+        request.put("description", "BrandCollabz Brand Pro");
+        request.put("callback_url", returnUrl);
+        request.put("callback_method", "get");
+
+        return client.paymentLink.create(request);
+    }
+
+    public PaymentLink createPaymentLink(
+            BigDecimal amountInInr,
+            String referenceId,
+            String returnUrl,
+            String description
+    ) throws RazorpayException {
+        long amountInPaise = amountInInr.movePointRight(2).longValueExact();
+
+        JSONObject request = new JSONObject();
+        request.put("amount", amountInPaise);
+        request.put("currency", "INR");
+        request.put("accept_partial", false);
+        request.put("reference_id", referenceId);
+        request.put("description", description);
+        request.put("callback_url", returnUrl);
+        request.put("callback_method", "get");
+
+        return client.paymentLink.create(request);
     }
 }
