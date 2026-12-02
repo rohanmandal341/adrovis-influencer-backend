@@ -77,7 +77,7 @@ public class SecurityConfig {
                                 "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         // Razorpay cannot send user Bearer tokens; its controller requires a verified HMAC signature.
                         .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/razorpay").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/payments/create-order",
+                        .requestMatchers(HttpMethod.POST, "/api/v1/payments/create-order","/api/v1/payments/create-checkout",
                                 "/api/v1/payments/verify", "/api/v1/newsletter/subscribe").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/account/me", "/api/v1/campaigns/prefill-profile").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/campaigns/prefill-profile").authenticated()

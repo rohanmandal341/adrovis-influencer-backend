@@ -26,6 +26,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+
+// Add with the other imports.
+import com.adrovis.influencer.payment.dto.request.CreateCheckoutRequest;
+import com.adrovis.influencer.payment.dto.response.CreateCheckoutResponse;
+import com.razorpay.PaymentLink;
+import com.razorpay.RazorpayException;
+import org.springframework.beans.factory.annotation.Value;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -143,4 +151,86 @@ public class PaymentServiceImpl implements PaymentService {
         }
         return transactionRepository.findByEmailContainingIgnoreCaseOrPlanIdContainingIgnoreCase(search.trim(), search.trim(), pageable);
     }
+
+
+
+    @Value("${PAYMENT_CHECKOUT_RETURN_URL:}")
+    private String checkoutReturnUrl;
+
+    @Value("${PAYMENT_CREATOR_CHECKOUT_RETURN_URL:}")
+    private String creatorCheckoutReturnUrl;
+
+    private record CheckoutPlan(
+            String role,
+            BigDecimal amount,
+            String description
+    ) {}
+
+    @Override
+    @PreAuthorize("isAuthenticated()")
+    @Transactional("primaryTransactionManager")
+    public CreateCheckoutResponse createCheckout(CreateCheckoutRequest request) {
+        var account = accounts.require();
+
+        CheckoutPlan plan = switch (request.planId()) {
+            case "brand_pro" -> new CheckoutPlan(
+                    "BRAND", new BigDecimal("250.00"), "BrandCollabz Brand Pro");
+            case "creator_pro" -> new CheckoutPlan(
+                    "CREATOR", new BigDecimal("79.00"), "BrandCollabz Creator Pro");
+            case "creator_elite" -> new CheckoutPlan(
+                    "CREATOR", new BigDecimal("149.00"), "BrandCollabz Creator Elite");
+            default -> throw new PaymentOperationException(
+                    400, "UNSUPPORTED_CHECKOUT_PLAN", "This plan is unavailable for hosted checkout.");
+        };
+
+        if (!account.roles().contains(plan.role())) {
+            throw new AccessDeniedException("Your account cannot buy this plan.");
+        }
+
+        String returnUrl = "CREATOR".equals(plan.role())
+                ? creatorCheckoutReturnUrl
+                : checkoutReturnUrl;
+
+        if (returnUrl.isBlank()) {
+            throw new PaymentOperationException(
+                    503, "CHECKOUT_UNAVAILABLE", "Hosted checkout is not configured.");
+        }
+
+        String referenceId = "TXN-" + UUID.randomUUID().toString().replace("-", "");
+
+        PaymentLink link;
+        try {
+            link = razorpayClient.createPaymentLink(
+                    plan.amount(), referenceId, returnUrl, plan.description());
+        } catch (RazorpayException exception) {
+            log.warn("Payment provider did not create a link for reference={}", referenceId);
+            throw new PaymentOperationException(
+                    502, "PAYMENT_PROVIDER_UNAVAILABLE", "Unable to create the checkout link.");
+        }
+
+        String linkId = link.get("id");
+        String checkoutUrl = link.get("short_url");
+
+        if (linkId == null || linkId.isBlank() || checkoutUrl == null || checkoutUrl.isBlank()) {
+            throw new PaymentOperationException(
+                    502, "PAYMENT_PROVIDER_UNAVAILABLE", "The provider returned an incomplete checkout link.");
+        }
+
+        PaymentTransaction transaction = PaymentTransaction.builder()
+                .accountId(account.id())
+                .referenceId(referenceId)
+                .email(account.email())
+                .planId(request.planId())
+                .userRole(plan.role())
+                .amount(plan.amount())
+                .currency("INR")
+                .status(PaymentStatus.INITIATED)
+                .razorpayPaymentLinkId(linkId)
+                .build();
+
+        transactionRepository.save(transaction);
+        return new CreateCheckoutResponse(referenceId, checkoutUrl);
+    }
+
+
 }
