@@ -36,7 +36,7 @@ public class CampaignController {
             @ModelAttribute CampaignFilterRequest filter) {
         Page<PublicCampaignResponse> campaigns = campaignService.getFilteredCampaigns(filter);
         return ResponseEntity.ok()
-                .header("Cloudflare-CDN-Cache-Control", "public, max-age=60")
+                .header("CDN-Cache-Control", "public, max-age=60")
                 .body(ApiResponse.ok(campaigns));
     }
 
@@ -57,7 +57,7 @@ public class CampaignController {
                     .body(ApiResponse.ok(campaignService.getCampaignById(id)));
         }
         return ResponseEntity.ok()
-                .header("Cloudflare-CDN-Cache-Control", "public, max-age=60")
+                .header("CDN-Cache-Control", "public, max-age=60")
                 .body(ApiResponse.ok(campaignService.getCampaignBrief(id)));
     }
 
