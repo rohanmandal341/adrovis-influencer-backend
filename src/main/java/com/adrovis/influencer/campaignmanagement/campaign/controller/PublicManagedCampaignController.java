@@ -28,7 +28,7 @@ public class PublicManagedCampaignController {
     ) {
         return ResponseEntity.ok()
                 .header("Cache-Control", "no-store")
-                .header("Cloudflare-CDN-Cache-Control", "public, max-age=60")
+                .header("CDN-Cache-Control", "public, max-age=60")
                 .body(ApiResponse.ok(campaigns.list(page, size)));
     }
 
@@ -38,7 +38,7 @@ public class PublicManagedCampaignController {
     ) {
         return ResponseEntity.ok()
                 .header("Cache-Control", "no-store")
-                .header("Cloudflare-CDN-Cache-Control", "public, max-age=60")
+                .header("CDN-Cache-Control", "public, max-age=60")
                 .body(ApiResponse.ok(campaigns.getById(campaignId)));
     }
 
