@@ -9,6 +9,7 @@ import com.adrovis.influencer.dto.PublicCampaignResponse;
 import com.adrovis.influencer.service.CampaignService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,9 @@ public class CampaignController {
     public ResponseEntity<ApiResponse<Page<PublicCampaignResponse>>> getPublicCampaigns(
             @ModelAttribute CampaignFilterRequest filter) {
         Page<PublicCampaignResponse> campaigns = campaignService.getFilteredCampaigns(filter);
-        return ResponseEntity.ok(ApiResponse.ok(campaigns));
+        return ResponseEntity.ok()
+                .header("Cloudflare-CDN-Cache-Control", "public, max-age=60")
+                .body(ApiResponse.ok(campaigns));
     }
 
     /** Preserves public campaign details without exposing the direct application destination. */
@@ -42,6 +45,20 @@ public class CampaignController {
     public ResponseEntity<ApiResponse<PublicCampaignResponse>> getCampaignDetails(@PathVariable UUID id) {
         PublicCampaignResponse campaign = campaignService.getCampaignById(id);
         return ResponseEntity.ok(ApiResponse.ok(campaign));
+    }
+
+    @Value("${app.campaign-views.batch-enabled:false}")
+    private boolean batchCampaignViews;
+
+    @GetMapping("/{id}/brief")
+    public ResponseEntity<ApiResponse<PublicCampaignResponse>> getPublicBrief(@PathVariable UUID id) {
+        if (!batchCampaignViews) {
+            return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store")
+                    .body(ApiResponse.ok(campaignService.getCampaignById(id)));
+        }
+        return ResponseEntity.ok()
+                .header("Cloudflare-CDN-Cache-Control", "public, max-age=60")
+                .body(ApiResponse.ok(campaignService.getCampaignBrief(id)));
     }
 
     /**

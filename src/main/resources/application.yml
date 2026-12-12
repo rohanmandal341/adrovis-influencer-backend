@@ -51,6 +51,9 @@ management:
       show-details: never
 
 app:
+  campaign-views:
+    batch-enabled: ${CAMPAIGN_VIEW_BATCH_ENABLED:false}
+    batch-delay-ms: ${CAMPAIGN_VIEW_BATCH_DELAY_MS:300000}
   # Keep existing app properties here.
 
   campaign-dashboard:

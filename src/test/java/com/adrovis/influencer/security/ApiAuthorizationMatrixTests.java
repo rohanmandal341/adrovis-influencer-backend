@@ -51,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         NewsletterController.class, AnalyticsController.class, CollectorCreatorController.class,
         CollectorDashboardController.class, PaymentController.class, AdminPaymentController.class,
         RazorpayWebhookController.class}, properties = {"spring.profiles.active=test",
-        "adrovis.frontend-origin=https://app.example.com", "app.guest-apply.cookie-secure=false"})
+        "adrovis.frontend-origin=https://app.example.com", "app.campaign-views.batch-enabled=true", "app.guest-apply.cookie-secure=false"})
 @Import({SecurityConfig.class, CorsConfig.class, CurrentAccount.class, GuestApplyCookie.class})
 class ApiAuthorizationMatrixTests {
 
@@ -126,6 +126,18 @@ class ApiAuthorizationMatrixTests {
         mvc.perform(get("/api/v1/admin/payments/transactions").header("Authorization", "Bearer ADMIN"))
                 .andExpect(jsonPath("$.data.content[0].accountId").value(ID.toString()))
                 .andExpect(jsonPath("$.data.content[0].razorpaySignature").doesNotExist());
+    }
+
+    @Test
+    void campaignBriefIsPublicAndUsesTheReadOnlyService() throws Exception {
+        when(campaigns.getCampaignBrief(ID)).thenReturn(
+                com.adrovis.influencer.dto.PublicCampaignResponse.builder().id(ID).build());
+
+        mvc.perform(get("/api/v1/campaigns/" + ID + "/brief"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cloudflare-CDN-Cache-Control", "public, max-age=60"))
+                .andExpect(jsonPath("$.data.id").value(ID.toString()));
+        org.mockito.Mockito.verify(campaigns, org.mockito.Mockito.never()).getCampaignById(any());
     }
 
     @Test

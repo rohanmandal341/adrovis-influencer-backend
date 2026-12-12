@@ -112,6 +112,9 @@ public class AnalyticsController {
     @Value("${analytics.visitor-salt:change-me-in-production}")
     private String visitorSalt;
 
+    @Value("${app.campaign-views.batch-enabled:false}")
+    private boolean batchCampaignViews;
+
     @Value("${analytics.excluded-ips:}")
     private String excludedIpsConfig;
 
@@ -360,6 +363,7 @@ public class AnalyticsController {
 
         @Size(max = 512) private String previousPath;
         private UUID campaignId;
+        private UUID publicBriefViewId;
         @Min(0) @Max(86400) private Integer dwellSeconds;
         @Min(0) @Max(100)   private Integer scrollDepth;
         @Size(max = 256)    private String elementTarget;
@@ -731,6 +735,13 @@ public class AnalyticsController {
                 WHERE person_id = ?
                 """, isSubmit, isSubmit, personId);
         } else if ("CAMPAIGN_VIEW".equals(eventType)) {
+            if (batchCampaignViews && req.getPublicBriefViewId() != null && req.getCampaignId() != null) {
+                jdbc.update("""
+                        INSERT INTO public.campaign_view_queue (view_id, campaign_id)
+                        SELECT ?, id FROM public.campaigns WHERE id = ? AND is_active = true
+                        ON CONFLICT (view_id) DO NOTHING
+                        """, req.getPublicBriefViewId(), req.getCampaignId());
+            }
             jdbc.update("UPDATE public.analytics_visitors SET campaign_views_count = campaign_views_count + 1, lead_score = LEAST(100, lead_score + 5), last_seen_at = NOW() WHERE person_id = ?", personId);
         }
 

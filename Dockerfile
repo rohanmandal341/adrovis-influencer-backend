@@ -29,4 +29,5 @@ ENV PORT=8080
 ENV SPRING_PROFILES_ACTIVE=prod
 EXPOSE ${PORT}
 
-ENTRYPOINT ["sh", "-c", "java -XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -Dserver.port=${PORT} -jar app.jar"]
+ENV JAVA_MAX_HEAP=256m
+ENTRYPOINT ["sh", "-c", "exec java -XX:+UseG1GC \"-Xmx${JAVA_MAX_HEAP}\" \"-Dserver.port=${PORT}\" -jar app.jar"]
