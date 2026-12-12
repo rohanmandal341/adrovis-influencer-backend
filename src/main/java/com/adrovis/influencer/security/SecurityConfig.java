@@ -66,7 +66,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(routes -> routes
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/api/v1/health",
-                                "/api/v1/campaigns", "/api/v1/campaigns/{id}",
+                                "/api/v1/campaigns", "/api/v1/campaigns/{id}", "/api/v1/campaigns/{id}/brief",
                                 "/api/v1/campaigns/{id}/apply").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/inquiries",
                                 "/api/v1/analytics/track", "/api/v1/analytics/heartbeat",

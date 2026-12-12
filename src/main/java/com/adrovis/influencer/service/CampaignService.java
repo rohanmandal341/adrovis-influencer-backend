@@ -56,6 +56,13 @@ public class CampaignService {
     }
 
     @Transactional(readOnly = true)
+    public PublicCampaignResponse getCampaignBrief(UUID id) {
+        return campaignRepository.findActiveByIdWithImages(id)
+                .map(this::mapToPublicResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Campaign not found with ID: " + id));
+    }
+
+    @Transactional(readOnly = true)
     public String getApplicationDestination(UUID id) {
         CampaignEntity campaign = campaignRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign not found with ID: " + id));
