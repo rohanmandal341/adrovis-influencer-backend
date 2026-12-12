@@ -27,8 +27,7 @@ public class PublicManagedCampaignController {
             @RequestParam(defaultValue = "12") int size
     ) {
         return ResponseEntity.ok()
-                .header("Cache-Control", "no-store")
-                .header("CDN-Cache-Control", "public, max-age=60")
+                .header("Cache-Control", "public, max-age=0, s-maxage=60")
                 .body(ApiResponse.ok(campaigns.list(page, size)));
     }
 
@@ -37,8 +36,7 @@ public class PublicManagedCampaignController {
             @PathVariable UUID campaignId
     ) {
         return ResponseEntity.ok()
-                .header("Cache-Control", "no-store")
-                .header("CDN-Cache-Control", "public, max-age=60")
+                .header("Cache-Control", "public, max-age=0, s-maxage=60")
                 .body(ApiResponse.ok(campaigns.getById(campaignId)));
     }
 

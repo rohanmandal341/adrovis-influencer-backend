@@ -135,7 +135,7 @@ class ApiAuthorizationMatrixTests {
 
         mvc.perform(get("/api/v1/campaigns/" + ID + "/brief"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("CDN-Cache-Control", "public, max-age=60"))
+                .andExpect(header().string("Cache-Control", "public, max-age=0, s-maxage=60"))
                 .andExpect(jsonPath("$.data.id").value(ID.toString()));
         org.mockito.Mockito.verify(campaigns, org.mockito.Mockito.never()).getCampaignById(any());
     }
