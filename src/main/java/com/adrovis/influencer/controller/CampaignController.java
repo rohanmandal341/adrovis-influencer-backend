@@ -19,6 +19,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.adrovis.influencer.campaign.access.ZeroBridge;
 import java.util.UUID;
 
 @RestController
@@ -29,6 +31,22 @@ public class CampaignController {
     private final CampaignService campaignService;
     private final CampaignApplyAccessService applyAccess;
     private final GuestApplyCookie guestCookies;
+    private final ZeroBridge zero;
+
+    private String reference(ObjectNode input, String fallback){
+        String device=input==null?"":input.path("zeroDevice").asText("");
+        return device.matches("[a-f0-9]{64}")?guestCookies.hash("zero:"+device):fallback;
+    }
+
+    @PostMapping("/zero-profile")
+    public ResponseEntity<?> guestDetails(@RequestBody ObjectNode input,@AuthenticationPrincipal Jwt account){
+        java.util.Map<?,?> saved=java.util.Map.of();
+        String session=reference(input,null);
+        if(session!=null && account!=null){
+            saved=zero.previous(session,applyAccess.guestAccountEmail(account));
+        }
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL,"no-store").body(ApiResponse.ok(saved));
+    }
 
     /** Preserves public campaign discovery and the existing filter contract. */
     @GetMapping
@@ -72,6 +90,13 @@ public class CampaignController {
             @CookieValue(name = GuestApplyCookie.NAME, required = false) String guest,
             @AuthenticationPrincipal Jwt account,
             HttpServletResponse response) {
+        if (account==null) {
+            String identity=guestCookies.identity(guest);
+            var state=zero.call(id,guestCookies.hash(identity),null);
+            if(state!=null && !"OFF".equals(state.path("status").asText()))
+                return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("https://brandcollabz.in/campaigns/"+id))
+                    .header(HttpHeaders.CACHE_CONTROL,"no-store").build();
+        }
         ApplyAccessResponse result = grantAccess(id, guest, account, response);
         String destination = (result.getApplicationUrl() != null && !result.getApplicationUrl().isBlank())
                 ? result.getApplicationUrl()
@@ -82,11 +107,31 @@ public class CampaignController {
 
     /** Returns a gated JSON destination (with pre-filled form URL or missing profile fields). */
     @PostMapping("/{id}/apply-access")
-    public ResponseEntity<ApiResponse<ApplyAccessResponse>> applyAccess(
+    public ResponseEntity<?> applyAccess(
+            @RequestBody(required=false) ObjectNode input,
             @PathVariable UUID id,
             @CookieValue(name = GuestApplyCookie.NAME, required = false) String guest,
             @AuthenticationPrincipal Jwt account,
             HttpServletResponse response) {
+        if(account==null) {
+            String identity=guestCookies.identity(guest);
+            if(!identity.equals(guest)) guestCookies.write(response,identity);
+            String hash=guestCookies.hash(identity);
+            campaignService.getApplicationDestination(id);
+            String session=reference(input,hash);
+            if(input!=null) input.remove("zeroDevice");
+            var state=zero.call(id,session,input);
+            if(input!=null && !input.path("testCode").asText("").isBlank() &&
+                    (state==null || "OFF".equals(state.path("status").asText())))
+                throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT,"Guest testing is disabled.");
+            if(state!=null && !"OFF".equals(state.path("status").asText())) {
+                if(!"READY".equals(state.path("status").asText()))
+                    return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL,"no-store").body(ApiResponse.ok(state));
+                var grant=applyAccess.grantGuest(id,hash,ZeroBridge.vault(state),state.path("test").asBoolean());
+                return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL,"no-store").body(ApiResponse.ok(grant));
+            }
+            guest=identity;
+        }
         ApplyAccessResponse result = grantAccess(id, guest, account, response);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
