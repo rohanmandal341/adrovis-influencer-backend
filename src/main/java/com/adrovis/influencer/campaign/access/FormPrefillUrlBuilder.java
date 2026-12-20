@@ -32,10 +32,28 @@ public class FormPrefillUrlBuilder {
             "niches_list", "niches_csv", "confirm_checkbox", "confirm_yes"
     );
 
-    @SuppressWarnings("unchecked")
     public ApplyAccessResponse evaluateAndBuild(CampaignEntity entity, String rawDestinationUrl, CreatorVault vault) {
+        return build(entity,rawDestinationUrl,vault,false);
+    }
+
+    public ApplyAccessResponse guest(CampaignEntity entity,String url,CreatorVault vault) {
+        return build(entity,url,vault,true);
+    }
+
+    @SuppressWarnings("unchecked")
+    private ApplyAccessResponse build(CampaignEntity entity,String rawDestinationUrl,CreatorVault vault,boolean guest) {
         Map<String, Object> data = entity.getCanonicalData() != null ? entity.getCanonicalData() : Collections.emptyMap();
         String baseFormUrl = asString(data.get("canonical_form_url"));
+        if(guest) {
+            try {
+                var target=java.net.URI.create(baseFormUrl.isBlank()?rawDestinationUrl:baseFormUrl);
+                if(!"https".equalsIgnoreCase(target.getScheme()) || !"docs.google.com".equalsIgnoreCase(target.getHost())
+                   || !target.getPath().startsWith("/forms/") || target.getUserInfo()!=null)
+                    return ApplyAccessResponse.builder().status("READY").applicationUrl(rawDestinationUrl).prefilledCount(0).build();
+            } catch(IllegalArgumentException invalid) {
+                return ApplyAccessResponse.builder().status("READY").applicationUrl(rawDestinationUrl).prefilledCount(0).build();
+            }
+        }
         if (baseFormUrl.isBlank()) {
             baseFormUrl = rawDestinationUrl;
         }
@@ -67,7 +85,7 @@ public class FormPrefillUrlBuilder {
 
         // 1. Dynamically detect ANY missing required field (built-in OR novel AI-discovered field)
         List<MissingFieldItem> missingFields = detectMissingRequiredFields(prefillMap, vault);
-        if (!missingFields.isEmpty()) {
+        if (!guest && !missingFields.isEmpty()) {
             return ApplyAccessResponse.builder()
                     .status("MISSING_PROFILE_FIELDS")
                     .prefilledCount(Math.max(0, totalMapped - missingFields.size()))
@@ -97,6 +115,7 @@ public class FormPrefillUrlBuilder {
             boolean hasOther = Boolean.TRUE.equals(q.get("has_other_option"));
             List<String> options = extractOptions(q.get("options"));
 
+            if(guest && (!vault.getScalarValues().containsKey(semanticKey) || !entryId.matches("(entry[.])?[0-9]+"))) continue;
             if (entryId.isBlank() || semanticKey.isBlank()) {
                 continue;
             }

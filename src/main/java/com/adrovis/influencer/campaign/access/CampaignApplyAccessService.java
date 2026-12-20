@@ -61,6 +61,23 @@ public class CampaignApplyAccessService {
     }
 
     @Transactional("primaryTransactionManager")
+    public String guestAccountEmail(Jwt account) {
+        return profileService==null?"":profileService.loadCreatorVault(account).map(CreatorVault::getEmail).orElse("");
+    }
+
+    @Transactional("primaryTransactionManager")
+    public ApplyAccessResponse grantGuest(UUID id,String hash,CreatorVault vault,boolean test) {
+        String destination=campaigns.getApplicationDestination(id);
+        CampaignEntity entity=campaignRepository.findById(id)
+            .orElseThrow(()->new ResourceNotFoundException("Campaign unavailable"));
+        if(!test && !guests.allow(hash,id,limit,mode)) throw new SignupRequiredException();
+        var response=prefillBuilder.guest(entity,destination,vault);
+        response.setZeroTest(test);
+        if(!test) campaigns.trackAndGetApplicationUrl(id);
+        return response;
+    }
+
+    @Transactional("primaryTransactionManager")
     public String grant(UUID campaignId, String guestHash, boolean authenticated) {
         campaigns.getApplicationDestination(campaignId);
         if (!authenticated && !guests.allow(guestHash, campaignId, limit, mode)) {

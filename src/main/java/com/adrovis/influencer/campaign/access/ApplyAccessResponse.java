@@ -15,6 +15,7 @@ import java.util.Map;
 public class ApplyAccessResponse {
     // READY | MISSING_PROFILE_FIELDS | ONBOARDING_REQUIRED
     private String status;
+    private boolean zeroTest;
     private String applicationUrl;
     private Integer prefilledCount;
     private Integer totalMappedCount;
