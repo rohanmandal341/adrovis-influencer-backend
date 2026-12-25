@@ -54,6 +54,13 @@ app:
   campaign-views:
     batch-enabled: ${CAMPAIGN_VIEW_BATCH_ENABLED:false}
     batch-delay-ms: ${CAMPAIGN_VIEW_BATCH_DELAY_MS:300000}
+  # Reports approvals and applications to the marketing service. Run db/manual/006 before enabling.
+  marketing:
+    events-enabled: ${MARKETING_EVENTS_ENABLED:false}
+    url: ${MARKETING_URL:}
+    event-secret: ${MARKETING_EVENT_SECRET:}
+    internal-key: ${MARKETING_INTERNAL_KEY:}
+    site-url: ${MARKETING_SITE_URL:https://brandcollabz.in}
   # Keep existing app properties here.
 
   campaign-dashboard:
