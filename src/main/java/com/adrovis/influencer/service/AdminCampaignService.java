@@ -5,6 +5,7 @@ import com.adrovis.influencer.dto.UpdateAdminCampaignRequest;
 import com.adrovis.influencer.entity.CampaignEntity;
 import com.adrovis.influencer.entity.CampaignImageEntity;
 import com.adrovis.influencer.exception.ResourceNotFoundException;
+import com.adrovis.influencer.marketing.MarketingOutbox;
 import com.adrovis.influencer.repository.CampaignRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,7 @@ public class AdminCampaignService {
 
     private final CampaignRepository campaignRepository;
     private final CampaignService campaignService;
+    private final MarketingOutbox marketing;
 
     @Transactional(value = "primaryTransactionManager", readOnly = true)
     public Page<AdminCampaignResponse> listCampaigns(String status, int page, int size) {
@@ -154,6 +156,8 @@ public class AdminCampaignService {
 
         entity.setCanonicalData(data);
 
+        boolean wasApproved = "APPROVED".equals(entity.getApprovalStatus());
+
         // 4. Optional instant approval upon save
         if (Boolean.TRUE.equals(req.getApproveNow())) {
             entity.setApprovalStatus("APPROVED");
@@ -161,6 +165,7 @@ public class AdminCampaignService {
         }
 
         CampaignEntity saved = campaignRepository.saveAndFlush(entity);
+        marketing.campaign("SCRAPED", id, !wasApproved && "APPROVED".equals(saved.getApprovalStatus()));
         log.info("Admin updated campaign {} (status={}, isActive={})", id, saved.getApprovalStatus(), saved.getIsActive());
         return toAdminResponse(saved);
     }
@@ -171,10 +176,12 @@ public class AdminCampaignService {
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign not found with ID: " + id));
 
         String normalized = targetStatus.trim().toUpperCase(Locale.ROOT);
+        boolean newlyApproved = "APPROVED".equals(normalized) && !"APPROVED".equals(entity.getApprovalStatus());
         entity.setApprovalStatus(normalized);
         entity.setIsActive("APPROVED".equals(normalized));
 
         CampaignEntity saved = campaignRepository.saveAndFlush(entity);
+        marketing.campaign("SCRAPED", id, newlyApproved);
         log.info("Campaign {} transitioned to {} (isActive={})", id, normalized, saved.getIsActive());
         return toAdminResponse(saved);
     }
@@ -185,6 +192,7 @@ public class AdminCampaignService {
             throw new ResourceNotFoundException("Campaign not found with ID: " + id);
         }
         campaignRepository.deleteById(id);
+        marketing.campaign("SCRAPED", id, false);
     }
 
     private AdminCampaignResponse toAdminResponse(CampaignEntity entity) {

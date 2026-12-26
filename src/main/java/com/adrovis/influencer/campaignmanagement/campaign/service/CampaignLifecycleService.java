@@ -1,5 +1,6 @@
 package com.adrovis.influencer.campaignmanagement.campaign.service;
 
+import com.adrovis.influencer.marketing.MarketingOutbox;
 import com.adrovis.influencer.campaignmanagement.campaign.dto.ManagedCampaignResponse;
 import com.adrovis.influencer.campaignmanagement.campaign.entity.ManagedCampaign;
 import com.adrovis.influencer.campaignmanagement.campaign.enums.CampaignStatus;
@@ -32,6 +33,7 @@ public class CampaignLifecycleService {
     private final CurrentAccount currentAccount;
     private final CampaignPublicationValidator publicationValidator;
     private final CampaignApplicationReadinessValidator applicationValidator;
+    private final MarketingOutbox marketing;
 
     public enum Action {
         PUBLISH,
@@ -128,9 +130,9 @@ public class CampaignLifecycleService {
             }
         }
 
-        return ManagedCampaignResponse.from(
-                campaigns.saveAndFlush(campaign)
-        );
+        ManagedCampaign saved = campaigns.saveAndFlush(campaign);
+        marketing.campaign("MANAGED", campaignId, action == Action.PUBLISH);
+        return ManagedCampaignResponse.from(saved);
     }
 
     private CampaignApplicationReadinessValidator.Readiness validateReadiness(

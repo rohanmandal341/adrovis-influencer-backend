@@ -1,5 +1,6 @@
 package com.adrovis.influencer.campaignmanagement.campaign.service;
 
+import com.adrovis.influencer.marketing.MarketingOutbox;
 import com.adrovis.influencer.campaignmanagement.campaign.dto.CampaignDetailsRequest;
 import com.adrovis.influencer.campaignmanagement.campaign.dto.ManagedCampaignResponse;
 import com.adrovis.influencer.campaignmanagement.campaign.dto.UpdateCampaignDraftRequest;
@@ -32,6 +33,7 @@ public class ManagedCampaignEditService {
     private final ManagedCampaignRepository campaigns;
     private final CurrentAccount currentAccount;
     private final ObjectMapper objectMapper;
+    private final MarketingOutbox marketing;
 
     public ManagedCampaignResponse updateDraft(
             @NotNull UUID campaignId,
@@ -87,7 +89,9 @@ public class ManagedCampaignEditService {
 
         campaign.archive(Instant.now());
 
-        return save(campaign);
+        ManagedCampaignResponse archived = save(campaign);
+        marketing.campaign("MANAGED", campaignId, false);
+        return archived;
     }
 
     private ManagedCampaign lockAuthorized(

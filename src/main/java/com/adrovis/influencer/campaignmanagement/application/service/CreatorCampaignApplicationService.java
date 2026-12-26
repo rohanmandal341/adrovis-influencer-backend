@@ -1,5 +1,6 @@
 package com.adrovis.influencer.campaignmanagement.application.service;
 
+import com.adrovis.influencer.marketing.MarketingOutbox;
 import com.adrovis.influencer.campaignmanagement.application.dto.CreatorCampaignApplicationResponse;
 import com.adrovis.influencer.campaignmanagement.application.dto.SubmitCampaignApplicationRequest;
 import com.adrovis.influencer.campaignmanagement.application.entity.ManagedCampaignApplication;
@@ -50,6 +51,7 @@ public class CreatorCampaignApplicationService {
     private final ObjectMapper objectMapper;
     private final Validator validator;
     private final CampaignApplicationDecisionRepository decisions;
+    private final MarketingOutbox marketing;
 
     @Transactional("primaryTransactionManager")
     public CreatorCampaignApplicationResponse submit(
@@ -152,9 +154,9 @@ public class CreatorCampaignApplicationService {
                         now
                 );
 
-        return CreatorCampaignApplicationResponse.from(
-                applications.saveAndFlush(application)
-        );
+        ManagedCampaignApplication saved = applications.saveAndFlush(application);
+        marketing.application(campaignId, saved.getId());
+        return CreatorCampaignApplicationResponse.from(saved);
     }
 
     @Transactional(
