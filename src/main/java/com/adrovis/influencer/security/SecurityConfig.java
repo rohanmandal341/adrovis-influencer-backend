@@ -66,7 +66,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(routes -> routes
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST,"/api/v1/campaigns/zero-profile").hasRole("CREATOR")
-                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/api/v1/health",
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**", "/api/v1/health", "/api/v1/site-status",
                                 "/api/v1/campaigns", "/api/v1/campaigns/{id}", "/api/v1/campaigns/{id}/brief",
                                 "/api/v1/campaigns/{id}/apply").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/inquiries",
